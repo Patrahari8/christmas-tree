@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The owner is whoever has a record in "owners", added by hand in the Firebase console.
+    function isOwner() {
+      return request.auth != null && exists(/databases/$(database)/documents/owners/$(request.auth.uid));
+    }
+    function short(value, most) { return value is string && value.size() <= most; }
+
+    // Anyone may leave a reply. Only the owner may read or delete one. Nobody may change one.
+    match /replies/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'feeling', 'text', 'to', 'at'])
+        && request.resource.data.keys().hasAll(['name', 'feeling', 'text', 'to', 'at'])
+        && short(request.resource.data.name, 40)
+        && short(request.resource.data.text, 600)
+        && short(request.resource.data.to, 24)
+        && request.resource.data.feeling in ['Loved it', 'Liked it', 'It was okay']
+        && request.resource.data.at == request.time;
+      allow read, delete: if isOwner();
+    }
+    // Everything else, "owners" included, stays closed.
+  }
+}

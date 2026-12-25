@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Merry Christmas and Happy New Year</title>
 <meta name="claude:search" content="An interactive 3D Christmas tree drawn from glowing letters. Tap to open it and it grows in time with a carol, then says Merry Christmas and Happy New Year. Swipe to turn it, move above or below, and pinch to zoom. A digital greeting card.">
-<meta name="description" content="A little something for you. Turn your sound on.">
-<meta property="og:title" content="Merry Christmas and Happy New Year">
-<meta property="og:description" content="A little something for you. Turn your sound on.">
-<meta property="og:image" content="poster.jpg">
+<meta name="description" content="Open it with your sound on.">
+<meta property="og:title" content="A letter for you, from Hari">
+<meta property="og:description" content="Open it with your sound on.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://patrahari8.github.io/christmas-tree/">
+<meta property="og:image" content="https://patrahari8.github.io/christmas-tree/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04070f">
 <style>
 @font-face{font-family:Tree;src:url(font.ttf);font-weight:bold}
@@ -21,23 +26,57 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
 #name{top:calc(20px + env(safe-area-inset-top));font-size:16px}
 #hint{bottom:calc(22px + env(safe-area-inset-bottom));font-size:14px;line-height:1.5;opacity:0}
 #hint.on{opacity:1}
-#open{position:fixed;inset:0;width:100%;border:0;padding:24px;background:linear-gradient(rgba(4,7,15,.72),rgba(4,7,15,.72)),#04070f url(poster.jpg) center/cover;color:inherit;font:inherit;display:grid;place-content:center;justify-items:center;gap:22px;cursor:pointer}
-#open[hidden]{display:none}
-#msg{font-size:19px;line-height:1.5;text-align:center;max-width:18em}
-#go{font-size:18px;color:#1b1204;background:#ffc460;border-radius:8px;padding:15px 24px}
-#open:disabled #go{background:none;color:#aab6d6}
-#open:focus-visible #go{outline:3px solid #fff;outline-offset:3px}
+#like{position:fixed;right:12px;top:calc(9px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;color:inherit;font-size:14px;text-decoration:none;background:rgba(4,7,15,.6);border:2px solid #ff5a68;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+#like.on{opacity:1;visibility:visible}
+#like:hover,#like:focus-visible{background:#7c0d18;outline:none}
+#like svg{width:22px;height:18px;fill:#ff5a68;shape-rendering:crispEdges;animation:beat 1.12s steps(3) infinite}
+@keyframes beat{0%,60%,100%{transform:none}20%{transform:scale(1.22)}}
+@media (prefers-reduced-motion:reduce){#like svg{animation:none}}
+@media (min-aspect-ratio:1/1){#name{right:auto;left:24px}#hint{left:auto;right:24px;text-align:right}}
+#reply{width:min(92vw,380px);margin:max(16px,9vh) auto auto;padding:20px;border:0;border-top:8px solid #b3202c;border-radius:6px;background:#f3e6cb;color:#2d2118;max-height:86vh;overflow:auto}
+#reply::backdrop{background:rgba(4,7,15,.6)}
+#reply h2{font-size:19px;margin:0 0 4px}
+#reply p{margin:0 0 14px;font-size:13px;line-height:1.5}
+#reply label{display:block;font-size:13px}
+#reply input:not([type=radio]),#reply textarea{display:block;width:100%;margin:5px 0 14px;padding:10px;font:16px/1.4 system-ui,sans-serif;color:inherit;background:#fffaf0;border:1px solid #a08c6c;border-radius:4px;-webkit-user-select:text;user-select:text}
+#reply textarea{height:104px;resize:none}
+#feelings{display:flex;gap:6px;border:0;padding:0;margin:0 0 14px}
+#feelings label{flex:1;position:relative}
+#feelings input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#feelings span{display:grid;place-items:center;text-align:center;min-height:46px;padding:4px;border:2px solid #cbb68d;border-radius:4px}
+#feelings input:checked+span{background:#b3202c;border-color:#b3202c;color:#fff}
+#feelings input:focus-visible+span{outline:3px solid #2d2118;outline-offset:2px}
+#reply button{font:inherit;font-size:15px;min-height:46px;padding:0 16px;border-radius:4px;border:0;cursor:pointer}
+#replySend{background:#1f6b45;color:#fff;width:100%}
+#replySend:disabled{opacity:.6}
+#replyClose{background:none;color:inherit;width:100%;margin-top:6px}
+#replyStatus:empty{display:none}#replyStatus{margin:10px 0 0;color:#8c1a27}
 </style>
+<link rel="stylesheet" href="envelope.css">
 </head>
 <body>
 <canvas id="c" aria-label="A 3D Christmas tree made of letters. Drag to look around it."></canvas>
 <div id="name"></div>
+<a id="like" href="https://github.com/Patrahari8/christmas-tree" target="_blank" rel="noopener" aria-label="Like this on GitHub. Opens GitHub, where you can press Star."><svg viewBox="0 0 11 9" aria-hidden="true"><path d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v2h-1v1H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V4H0V2h1V1h1z"/></svg><span id="likes">Like</span></a>
 <div id="hint">Swipe to look around<br>Pinch to go closer</div>
-<button id="open" disabled><span id="msg"></span><span id="go">Growing your tree...</span></button>
+<dialog id="reply" aria-labelledby="replyTitle">
+<form id="replyForm"><h2 id="replyTitle">How did it feel?</h2><p id="replyTo"></p>
+<fieldset id="feelings" aria-label="How did it feel?"></fieldset>
+<label>Your message<textarea id="replyText" maxlength="600" placeholder="Write anything you like"></textarea></label>
+<label>Your name<input id="replyName" maxlength="40" autocomplete="given-name"></label>
+<button id="replySend">Send</button><p id="replyStatus" role="status"></p></form>
+<div id="replyDone" role="status" hidden><h2>Your message is on its way.</h2><p>Thank you, and merry Christmas!</p></div>
+<button id="replyClose" type="button">Back to the tree</button>
+</dialog>
+<button id="open" disabled><span id="go">Someone sent you a letter...</span></button>
+<div id="dark"></div>
 <audio id="music" src="carol.mp3" preload="auto" loop></audio>
 <script src="shaders.js"></script>
 <script src="scene.js"></script>
 <script src="engine.js"></script>
+<script src="envelope.js"></script>
+<script src="mailbox.js"></script>
 <script src="main.js"></script>
+<script src="reply.js"></script>
 </body>
 </html>

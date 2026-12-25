@@ -129,7 +129,8 @@ class Engine {
   resize() {
     const gl = this.gl, w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 3);
     if (this.w === w && this.h === h) return; this.w = w; this.h = h;
-    let k = Math.max(3, Math.round(dpr * 2)); if (w > 700) k = Math.max(k, Math.ceil(w * dpr / 320)); // a letter is 2k x 3k pixels
+    const [each, across] = [[1, 640], [1.5, 560], [2, 320]][this.coarse || 0]; // smaller letters show more of the tree; a slow device gets the bigger ones
+    let k = Math.max(3, Math.round(dpr * each)); if (w > 700) k = Math.max(k, Math.ceil(w * dpr / across)); // a letter is 2k x 3k pixels
     const cols = Math.ceil(w * dpr / (2 * k)), rows = Math.ceil(h * dpr / (3 * k));
     (this.old || []).forEach(t => gl.deleteTexture(t)); (this.oldF || []).forEach(f => gl.deleteFramebuffer(f));
     Object.assign(this, { cw: 2 * k, ch: 3 * k, cols, rows, W: cols * 2 * k, H: rows * 3 * k, SX: cols * 4, SY: rows * 6 });
@@ -142,12 +143,13 @@ class Engine {
     this.halos = [2, 4, 8, 16].map(d => [0, 1].map(() => { const t = half(Math.max(1, this.W / d | 0), Math.max(1, this.H / d | 0), lin); return { t, f: this.fbo([t]) }; }));
     this.old = [this.tAtlas, this.tZone, this.tScene, this.tDist, this.tDepth, this.tA, this.tB, this.tCanvas, ...this.halos.flat().map(q => q.t)];
     this.oldF = [this.fScene, this.fCells, this.fCanvas, ...this.halos.flat().map(q => q.f)];
-    this.tan = Math.max(Math.tan(23 * Math.PI / 180), .238 / (this.W / this.H)); // tall or wide, the tree always fits
+    this.tan = Math.max(this.W < this.H ? .52 : Math.tan(23 * Math.PI / 180), .238 / (this.W / this.H)); // tall or wide, the tree always fits; a short phone keeps room for the name and the greeting
   }
   particles() {
     let r = dice(12); const pick = (n, f) => Array.from({ length: n }, f);
     this.sky = pick(2400, (_, i) => { const a = r() * TAU, e = r() ** 1.3 * 1.45, m = r() ** 3.2, c = [[.72, .82, 1], [1, .95, .86], [.6, .72, 1]][Math.floor(r() * 3)];
-      return { p: [Math.cos(a) * Math.cos(e) * 40, 1 + Math.sin(e) * 40, Math.sin(a) * Math.cos(e) * 40], m, c, f: i * 1.7 }; });
+      return { p: [Math.cos(a) * Math.cos(e) * 40, 1 + Math.sin(e) * 40, Math.sin(a) * Math.cos(e) * 40], m, c, f: i * 1.7 }; })
+      .filter(({ p }) => Math.hypot(Math.atan2(p[0], -p[2]) + .165, (p[1] - 2) / Math.hypot(p[0], p[2]) - .292) > .045); // none in front of the moon
     r = dice(5); this.tail = pick(2600, () => ({ late: r() ** 1.6 * .75, g: [r.normal(), r.normal(), r.normal()] }));
     const burst = (t0, centre, n, power, colour, g, life, seed, up = 0) => { const q = dice(seed); return { t0, centre, colour, g, life, v: pick(n, () => {
       const v = unit([q.normal(), q.normal(), q.normal()]); if (q() < up) v[1] = Math.abs(v[1]); const s = power * q() ** .45; return [v[0] * s, v[1] * s, v[2] * s, life * (.35 + .65 * q())]; }) }; };
@@ -161,9 +163,14 @@ class Engine {
     const d = this.dust; let n = 0; const put = (x, y, z, c, k, r, m) => { if (n * 8 >= d.length) return; d.set([x, y, z, c[0] * k, c[1] * k, c[2] * k, r, m], n++ * 8); };
     const mk = .75 + .25 * moonPower(t);
     for (const s of this.sky) put(...s.p, s.c, (.1 + 1.25 * s.m) * (.72 + .28 * Math.sin(t * (.9 + s.f % 2.3) + s.f)) * mk, .03, 12);
+    const side = Math.min(3.6, 6.4 * this.tan * this.W / this.H); // a narrow screen brings the falling star in, so it is seen
+    const wait = 6.5, nth = Math.floor(t / wait), run = (t - nth * wait) / 1.1; // now and then a shooting star, far away
+    if (t > T_END && run < 1) { const h = dice(nth * 97 + 5), a0 = h.between(-.2, .12), e0 = h.between(.30, .40), way = h() < .5 ? -1 : 1;
+      for (let i = 0; i < 90; i++) { const q = run - i * .0032; if (q < 0) continue; const a = a0 + way * q * .20, e = e0 - q * .15, k = (1 - i / 90) ** 2 * Math.sin(Math.PI * run);
+        put(Math.sin(a) * 34, 2 + e * 34, -Math.cos(a) * 34, [1.3, 1.45, 1.8], k * 1.3, .05, 13); } }
     if (t < GROW * BAR + .7) for (const { late, g } of this.tail) {
       const k = (t - late + .8) / (BAR + .8); if (k <= -.25 || k >= 1) continue; const f = 1 - clamp(k, 0, 1) ** 1.35, w = .006 + .075 * late, glow = Math.exp(-late * 4.6), h = glow * glow;
-      put(-3.6 * f + g[0] * w, 5.4 * f + g[1] * w, -3.4 * f + g[2] * w, [.55 + 1.35 * h, .72 + 1.03 * h, 1.25 + .2 * h], glow * 1.5, .013 + .034 * h, 13); }
+      put(-side * f + g[0] * w, 5.4 * f + g[1] * w, -3.4 * f + g[2] * w, [.55 + 1.35 * h, .72 + 1.03 * h, 1.25 + .2 * h], glow * 1.5, .013 + .034 * h, 13); }
     for (const b of this.bursts) { const e = t - b.t0; if (e < 0 || e >= b.life) continue;
       for (const v of b.v) for (let q = 0; q < 4; q++) { const s = Math.max(e - .028 * q, 0), m = 1 - Math.exp(-s * 3.2), k = clamp(1 - e / v[3], 0, 1) ** 1.3 * .55 ** q;
         if (k > .01) put(b.centre[0] + v[0] * m, Math.max(b.centre[1] + v[1] * m - .5 * b.g * s * s, .012), b.centre[2] + v[2] * m, b.colour, k, .01, 13); } }

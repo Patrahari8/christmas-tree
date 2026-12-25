@@ -18,7 +18,7 @@ vec3 a_pos,a_nrm,a_col,a_home; float a_mat,a_born,a_seed,a_shade,a_motion; vec4 
 void unpack(){ a_pos=i_pos.xyz*4.; a_born=i_pos.w*20.; a_home=i_home.xyz*4.; a_seed=i_home.w;
   a_nrm=i_nrm.xyz; a_shade=i_nrm.w; a_col=i_col.rgb*1.5; int k=int(i_col.a*255.+.5);
   a_mat=float(k&15); a_motion=float(k>>4); a_li=i_li*255.; a_lw=i_lw; }
-uniform float spin; uniform float breath;
+uniform float spin; uniform float breath; uniform float yaw;
 float back(float k,float s){ k-=1.; return 1.+(s+1.)*k*k*k+s*k*k; }
 vec3 turn(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z); }
 bool move(out vec3 p,out vec3 n,out float age){
@@ -33,9 +33,10 @@ bool move(out vec3 p,out vec3 n,out float age){
       else if(b<.40){ b=(b-.26)/.14; y=.032*4.*b*(1.-b); }
       sq=-.30*exp(-age*13.)*cos(age*30.); }
     p.y=p.y*(1.+sq)+y; p.xz=a_home.xz+(p.xz-a_home.xz)*(1.-.5*sq); }
+  else if(m==4){ if(age<0.) return false; p=a_home+(a_pos-a_home)*back(clamp(age/.38,0.,1.),2.2); }
   else { if(age<0.) return false; float k=clamp(age/.22,0.,1.);
     p=a_home+(a_pos-a_home)*(1.+3.*(1.-k)*(1.-k)); }
-  if(int(a_mat+.5)==8) ang=.34*sin(t*1.15+.6);
+  if(m==4) ang=yaw; else if(int(a_mat+.5)==8) ang=.34*sin(t*1.15+.6);
   p=turn(p,ang); n=turn(n,ang); return true; }
 
 uniform mat4 moon; uniform float grow;
@@ -64,7 +65,7 @@ vec3 a_pos,a_nrm,a_col,a_home; float a_mat,a_born,a_seed,a_shade,a_motion; vec4 
 void unpack(){ a_pos=i_pos.xyz*4.; a_born=i_pos.w*20.; a_home=i_home.xyz*4.; a_seed=i_home.w;
   a_nrm=i_nrm.xyz; a_shade=i_nrm.w; a_col=i_col.rgb*1.5; int k=int(i_col.a*255.+.5);
   a_mat=float(k&15); a_motion=float(k>>4); a_li=i_li*255.; a_lw=i_lw; }
-uniform float spin; uniform float breath;
+uniform float spin; uniform float breath; uniform float yaw;
 float back(float k,float s){ k-=1.; return 1.+(s+1.)*k*k*k+s*k*k; }
 vec3 turn(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z); }
 bool move(out vec3 p,out vec3 n,out float age){
@@ -79,9 +80,10 @@ bool move(out vec3 p,out vec3 n,out float age){
       else if(b<.40){ b=(b-.26)/.14; y=.032*4.*b*(1.-b); }
       sq=-.30*exp(-age*13.)*cos(age*30.); }
     p.y=p.y*(1.+sq)+y; p.xz=a_home.xz+(p.xz-a_home.xz)*(1.-.5*sq); }
+  else if(m==4){ if(age<0.) return false; p=a_home+(a_pos-a_home)*back(clamp(age/.38,0.,1.),2.2); }
   else { if(age<0.) return false; float k=clamp(age/.22,0.,1.);
     p=a_home+(a_pos-a_home)*(1.+3.*(1.-k)*(1.-k)); }
-  if(int(a_mat+.5)==8) ang=.34*sin(t*1.15+.6);
+  if(m==4) ang=yaw; else if(int(a_mat+.5)==8) ang=.34*sin(t*1.15+.6);
   p=turn(p,ang); n=turn(n,ang); return true; }
 
 uniform mat4 view; uniform mat4 moon; uniform vec3 cam; uniform float scale; uniform vec3 L;
@@ -125,7 +127,7 @@ void main(){ unpack();
   float behind=smoothstep(1.1,-1.1,p.z); c*=mix(vec3(1.),vec3(.42,.50,.66),behind);
   v_col=c; v_mat=mat+1.; v_d=d;
   gl_Position=view*vec4(p,1.);
-  float r=m==0?.0085:m==1?.0095:m==5?.012:m==3?.0085:.0070;
+  float r=int(a_motion+.5)==4?.0042:m==0?.0085:m==1?.0095:m==5?.012:m==3?.0085:.0070;
   gl_PointSize=max(1.,2.*r*grow*scale/d);
 }
 `,
@@ -177,9 +179,36 @@ float firs(float a,float pitch,float tall,int k){
     float w=(1.15-.35*h2(ivec2((i+j+M)%M,k),4))*.62; float u=clamp(1.-abs(x-c)/w,0.,1.);
     best=max(best,h*u); }
   return best; }
+// the far country: angles are around the horizon (az) and above it (el)
+const vec2 MOON_AT=vec2(-.165,.292); const float MOON_R=.034;
+vec2 ring(float a,float k){ return vec2(cos(a),sin(a))*k; }
+float peaks(float a){ float h=0.,w=1.; for(int i=0;i<4;i++){ h+=w*(1.-abs(2.*vn(ring(a,5.5*exp2(float(i)))+float(i)*17.)-1.)); w*=.46; }
+  return .022+.150*pow(h/1.83,2.4); }
+vec3 aurora(float a,float e){ vec3 sum=vec3(0.);
+  for(int i=0;i<2;i++){ float f=float(i), low=.135+.10*f+.075*(vn(ring(a,3.2)+vec2(t*.035,f*9.))-.5)+.02*sin(a*9.+t*.22+f*2.);
+    float up=(e-low)/(.17+.05*f); if(up<-.12) continue;
+    float fold=.35+.65*vn(ring(a,46.)+vec2(t*.16,f*31.)), sweep=smoothstep(.30,.75,vn(ring(a,2.1)+vec2(f*5.-t*.028,t*.02)));
+    float k=smoothstep(-.12,.05,up)*exp(-max(up,0.)*2.6)*fold*sweep;
+    sum+=mix(vec3(.05,.62,.34),vec3(.36,.13,.62),clamp(up*1.15,0.,1.))*k; }
+  return sum; }
+// a cabin: x across, y up, both in house widths. 0 nothing, else the material + 1
+float cabin(vec2 p,float id,out vec3 c){ c=vec3(0.);
+  float roof=.62-.62*abs(p.x)/.62; 
+  if(abs(p.x)<.62&&p.y>.22&&p.y<roof&&p.y>roof-.17){ c=vec3(.42,.52,.80)*(.75+.35*step(p.x,0.)); return 2.; }
+  if(p.x>.22&&p.x<.34&&p.y>.2&&p.y<.66){ c=p.y>.60?vec3(.42,.52,.80):vec3(.10,.045,.035); return 12.; }
+  if(abs(p.x)<.5&&p.y<min(.42,roof)&&p.y>-.2){ vec2 w=vec2(abs(abs(p.x)-.27),abs(p.y-.13));
+    if(w.x<.115&&w.y<.105&&w.x>.012){ c=vec3(1.5,.86,.28)*(.85+.15*sin(t*2.3+id*5.)); return 8.; }
+    if(abs(p.x)<.075&&p.y<.2){ c=vec3(.42,.06,.05); return 8.; }
+    c=vec3(.085,.040,.030)*(.8+.4*step(.5,fract(p.y*14.))); return 12.; }
+  float s=p.y-.66, drift_=.28+.10*sin(s*5.-t*.8+id)+s*.16; // smoke
+  if(s>0.&&s<1.1&&abs(p.x-drift_)<.05+.10*s){ c=vec3(.13,.15,.22)*(1.-s/1.1); return 11.8; }
+  return 0.; }
 void main(){
   vec3 rd=normalize(axes*vec3((uv*2.-1.)*field,-1.));
   vec3 wd=unyaw(rd); float az=atan(wd.x,-wd.z), el=rd.y/length(rd.xz);
+  for(int i=0;i<9;i++){ float f=float(i), at=-.135+f*TAU/9.+(i==0?0.:.22*(h1(uint(i)+40u)-.5)); if(i==8) at=.155;
+    float wide=i==8?.046:.056+.012*h1(uint(i)+9u), x=mod(az-at+TAU*.5,TAU)-TAU*.5; if(abs(x)>wide*1.1||el<-.010||el>wide*1.9) continue;
+    vec3 c; float m=cabin(vec2(x,el+.008)/wide,f,c); if(m>0.&&(m<11.5||luma(c)>.004)){ gl_FragDepth=.9999; o_col=vec4(c*(m>7.5&&m<8.5?1.:mix(.65,1.,moon_k)),m); o_d=vec4(24.); return; } }
   if(rd.y<-.0005){
     float k=-cam.y/rd.y; vec3 P=cam+rd*k; vec2 Q=unyaw(P).xz; float r=length(P.xz);
     if(k<26.){
@@ -218,7 +247,16 @@ void main(){
       ,12.); return; }
   if(el<h0){ float s=smoothstep(h0-.02,h0,el);
     o_col=vec4(mix(vec3(.0040,.0095,.030),vec3(.014,.029,.080),s)*mix(.55,1.,moon_k),12.); return; }
-  o_col=vec4(0.,0.,0.,0.);
+  float pk=peaks(az);
+  if(el<pk){ float slope=clamp((peaks(az+.006)-pk)*42.,-1.,1.), rough=vn(ring(az,70.)+vec2(0.,el*60.));
+    float white=smoothstep(.0,.030,el-pk*.52+.022*(rough-.5)+.012*slope);
+    vec3 c=mix(vec3(.010,.020,.058),vec3(.105,.150,.300)*(1.+.75*slope),white)*(.72+.5*rough);
+    o_col=vec4(mix(vec3(.010,.022,.066),c,smoothstep(.0,.045,el))*mix(.6,1.,moon_k),12.); return; }
+  vec2 mo=vec2(az-MOON_AT.x,el-MOON_AT.y); float md=length(mo)/MOON_R;
+  if(md<1.){ float sea=fbm(mo*46.+3.), edge=sqrt(1.-md*md);
+    o_col=vec4(vec3(1.02,.94,.76)*(.52+.42*edge)*(1.-.62*smoothstep(.46,.62,sea)),2.); return; }
+  vec3 air=aurora(az,el)*.44*mix(.75,1.,moon_k)+vec3(.30,.34,.46)*exp(-(md-1.)*1.5)*.55;
+  o_col=luma(air)>.004?vec4(air,11.8):vec4(0.); // 11.8: light in the air, added to the sky
 }
 `,
 warmF: `#version 300 es
@@ -271,9 +309,9 @@ void main(){
   ivec2 c=ivec2(gl_FragCoord.xy); ivec2 cc=ivec2(c.x,grid.y-1-c.y); ivec2 b=c*ivec2(4,6);
   float n[14]; vec3 total[14]; for(int i=0;i<14;i++){n[i]=0.;total[i]=vec3(0.);}
   float z[6]=float[6](0.,0.,0.,0.,0.,0.);
-  float solid=0.; vec3 everything=vec3(0.); vec3 peak=vec3(0.);
+  float solid=0.,air=0.; vec3 everything=vec3(0.); vec3 peak=vec3(0.);
   for(int y=0;y<6;y++)for(int x=0;x<4;x++){ vec4 s=texelFetch(S,b+ivec2(x,y),0);
-    int m=int(s.a+.5)-1; if(m<0) continue; n[m]+=1.; total[m]+=s.rgb; everything+=s.rgb;
+    int m=int(s.a+.5)-1; if(m<0) continue; if(m==11&&s.a<11.9) air+=1.; n[m]+=1.; total[m]+=s.rgb; everything+=s.rgb;
     if(luma(s.rgb)>luma(peak)) peak=s.rgb;
     if(m<10||m==13) solid+=1.;
     z[(2-y/2)*2+x/2]+=1.-exp(-1.8*luma(s.rgb)); }
@@ -302,6 +340,7 @@ void main(){
       if(gl>.985) col=col*2.2+vec3(.30,.36,.38)*cover; }
     col*=mix(.80,1.35,1.-D*.6);
     float nf=n[10]+n[11]; if(nf>0.) ground=mix(sky,(total[10]*.12+total[11]*.42)/nf,min(nf/12.,1.));
+    if(air>nf*.5) ground=sky+total[11]*.42/24.;
     if(m<10) ground=mix(ground,everything/24.*.034,smoothstep(.35,.95,cover));
     if(m==11) col*=1.5;
     if(m==10&&h2(c,2)>.30+1.9*Lu) g=0;

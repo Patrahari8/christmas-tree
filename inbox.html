@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com http://127.0.0.1:8282 http://127.0.0.1:9199">
+<title>Your letters</title>
+<style>
+@font-face{font-family:Tree;src:url(font.ttf);font-weight:bold}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#04070f radial-gradient(circle at 50% 0,#14203f,#04070f 60vh) no-repeat;color:#e2e8f8;font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:28px 16px 60px}
+h1,button,.feeling{font-family:Tree,monospace}
+h1{font-size:24px;margin:0;color:#ffc460}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+#inbox>header{flex-wrap:wrap}#inbox>header span{display:flex;gap:8px}#inbox>header button{padding:0 12px;font-size:14px}#inbox h1{font-size:21px;white-space:nowrap}
+#login{display:grid;gap:14px;max-width:340px;margin:18vh auto 0}
+label{display:grid;gap:5px}
+input{font:16px system-ui,sans-serif;padding:12px;border-radius:6px;border:1px solid #44527a;background:#0b1226;color:inherit;width:100%}
+button{font-size:15px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#ffc460;color:#1b1204;cursor:pointer}
+button:disabled{opacity:.6}
+button.quiet{background:none;color:#c3cdea;border:1px solid #44527a}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#count{color:#aab6d6;margin:0 0 18px}
+article{background:#f3e6cb;color:#2d2118;border-radius:6px;padding:16px;margin:0 0 14px;border-top:6px solid #b3202c}
+article.okay{border-color:#8a7a60}article.liked{border-color:#1f6b45}
+article header{align-items:baseline;margin:0}
+.who{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.feeling{font-size:14px;color:#8c1a27;white-space:nowrap}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:#66543f}
+article button{background:none;color:#8c1a27;padding:0 8px;font-size:13px}
+#status{min-height:24px;color:#ffb3b8}
+</style>
+</head>
+<body>
+<main>
+<form id="login"><h1>Your letters</h1>
+<label>Email<input id="email" type="email" autocomplete="username" required></label>
+<label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+<button id="enter">Log in</button></form>
+<section id="inbox" hidden><header><h1>Your letters</h1><span><button id="refresh" class="quiet">Refresh</button> <button id="leave" class="quiet">Log out</button></span></header>
+<p id="count"></p><div id="letters"></div><button id="more" class="quiet" hidden>Show older</button></section>
+<p id="status" role="status"></p>
+</main>
+<script src="mailbox.js"></script>
+<script src="inbox.js"></script>
+</body>
+</html>
