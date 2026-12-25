@@ -43,9 +43,10 @@ document.addEventListener("visibilitychange", () => { if (!start) return;
   if (document.hidden) { hiddenAt = now(); music.pause(); } else { start += now() - hiddenAt; if (sung) music.play().catch(() => {}); last = now(); slow = 0; requestAnimationFrame(loop); } });
 
 const FALL = 1.2; // seconds of falling star before the first note
-let sung = false;
+let sung = false, player = music;
+$("sound").addEventListener("click", () => { const quiet = !player.muted; player.muted = quiet; $("sound").setAttribute("aria-pressed", quiet); });
 function sing() { // the picture waits for the sound, so the two stay together
-  sung = true; music.currentTime = 0; music.muted = false;
+  sung = true; music.currentTime = 0; music.muted = false; $("sound").hidden = false;
   music.play().then(() => { const late = clock() - music.currentTime; if (late > .02 && late < 1.5) start += late * 1000; }).catch(() => {});
 }
 
@@ -83,7 +84,7 @@ function ready(media, show) {
 function fallback(why) { // very old phones get the film instead
   console.warn(why); canvas.remove(); const v = document.createElement("video"); v.src = "christmas-tree.mp4"; v.playsInline = true; v.loop = true; v.poster = "poster.jpg"; document.body.prepend(v);
   if (named) $("name").textContent = "For " + named + ", from " + user;
-  ready(v, () => { v.currentTime = 0; v.muted = false; v.play().catch(() => { v.controls = true; }); });
+  ready(v, () => { player = v; $("sound").hidden = false; setTimeout(offerLike, 18000); v.currentTime = 0; v.muted = false; v.play().catch(() => { v.controls = true; }); });
 }
 (async () => {
   try { await Promise.race([document.fonts.load("bold 20px Tree"), new Promise(r => setTimeout(r, 4000))]); } catch {}
