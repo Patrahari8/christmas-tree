@@ -41,5 +41,6 @@
 #go{position:absolute;left:50%;bottom:calc(9vh + env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;font-size:18px;color:#1b1204;background:#ffc460;border-radius:8px;padding:15px 24px;transition:opacity .3s}
 #open:disabled #go{background:none;color:#aab6d6}
 #open.opening #go{opacity:0}
+#open span#seen{z-index:1}
 #open:focus-visible #go{outline:3px solid #fff;outline-offset:3px}
 #dark{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}

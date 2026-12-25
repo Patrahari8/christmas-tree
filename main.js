@@ -1,13 +1,17 @@
 // Your name. Left empty, it uses your GitHub username from the page's own address.
 const NAME = "Hari";
-const LINES = ["MERRY CHRISTMAS", "HAPPY NEW YEAR"]; // up to 15 plain letters each
+const LINES = ["MERRY CHRISTMAS"]; // one or two lines, up to 15 plain letters each
 
 const $ = id => document.getElementById(id), canvas = $("c"), music = $("music"), cover = $("open");
-const user = NAME || (location.hostname.endsWith(".github.io") ? "@" + location.hostname.split(".")[0] : "");
+const nameIn = key => (new URLSearchParams(location.search).get(key) || "").trim().replace(/\s+/g, " ").slice(0, 24);
+const CARD = window.LETTER_WORDS ? "newyear" : "christmas", sentBy = nameIn("from"); // a link with &from= was made by someone else, on make.html
+const user = sentBy || NAME || (location.hostname.endsWith(".github.io") ? "@" + location.hostname.split(".")[0] : "");
 // A link ending in ?to=Kritika puts that name on the envelope and in gold above the star. Without it there is no sign.
-const named = (new URLSearchParams(location.search).get("to") || "").trim().replace(/\s+/g, " ").slice(0, 24), guest = named || "You";
+const named = nameIn("to"), canReply = Boolean(MAILBOX.project) && (!sentBy || sentBy === NAME), guest = named || "You";
 const SIGN_TEXT = [...(named.length > 12 ? named.split(" ")[0] : named).toUpperCase()].slice(0, 12).join("");
-$("name").textContent = user && "From " + user; cover.setAttribute("aria-label", "A Christmas letter for " + guest + ". Open it.");
+$("name").textContent = user && "From " + user;
+if (user.length > 14) $("name").style.fontSize = "12px";
+if (sentBy && sentBy !== NAME) { const maker = document.createElement("small"); maker.textContent = "Card made by " + NAME; $("name").append(maker); } // stays on screen for the whole card cover.setAttribute("aria-label", "A letter for " + guest + ". Open it.");
 if (matchMedia("(pointer: fine)").matches) $("hint").innerHTML = "Drag to look around<br>Scroll to go closer";
 const letter = new Envelope(cover, guest, user || "A friend");
 
@@ -53,7 +57,9 @@ function sing() { // the picture waits for the sound, so the two stay together
 // The heart opens the reply box (reply.js). With no mailbox set up it leads to the repo, and shows its stars.
 let offered = false;
 function offerLike() {
-  if (offered) return; offered = true; $("like").className = "on"; if (MAILBOX.project) return;
+  if (offered) return; offered = true; setTimeout(() => { $("hint").hidden = true; $("make").className = "on"; }, 7000);
+  if (sentBy && !canReply) return; // replies reach Hari, so they are not offered on a card from someone else
+  $("like").className = "on"; if (MAILBOX.project) return;
   fetch("https://api.github.com/repos/Patrahari8/christmas-tree").then(r => r.ok ? r.json() : {}).then(repo => { if (repo.stargazers_count > 0) $("likes").textContent = "Like " + repo.stargazers_count; }).catch(() => {});
 }
 
@@ -79,10 +85,12 @@ const wake = media => { media.muted = true; media.play().then(() => { if (!media
 function ready(media, show) {
   $("go").textContent = "Tap to open"; cover.disabled = false; letter.turn();
   cover.onclick = async () => { if (letter.dragged && letter.opening < 0) { letter.moved = 0; return; }
-    if (letter.opening >= 0) return; wake(media); await letter.open(); media.dataset.go = 1; show(); cover.hidden = true; };
+    if (letter.opening >= 0) return; wake(media); noteCard("opened", CARD, user, named); await letter.open(); media.dataset.go = 1; show(); cover.hidden = true; };
 }
 function fallback(why) { // very old phones get the film instead
-  console.warn(why); canvas.remove(); const v = document.createElement("video"); v.src = "christmas-tree.mp4"; v.playsInline = true; v.loop = true; v.poster = "poster.jpg"; document.body.prepend(v);
+  console.warn(why); canvas.remove();
+  if (window.PLAIN_PAGE) { PLAIN_PAGE(); return ready(music, () => { sing(); setTimeout(offerLike, 8000); }); }
+  const v = document.createElement("video"); v.src = "christmas-tree.mp4"; v.playsInline = true; v.loop = true; v.poster = "poster.jpg"; document.body.prepend(v);
   if (named) $("name").textContent = "For " + named + ", from " + user;
   ready(v, () => { player = v; $("sound").hidden = false; setTimeout(offerLike, 18000); v.currentTime = 0; v.muted = false; v.play().catch(() => { v.controls = true; }); });
 }

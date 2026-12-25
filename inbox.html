@@ -24,6 +24,7 @@ button{font-size:15px;min-height:44px;padding:0 16px;border:0;border-radius:6px;
 button:disabled{opacity:.6}
 button.quiet{background:none;color:#c3cdea;border:1px solid #44527a}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
+nav{display:flex;gap:8px;margin:14px 0}nav button{flex:1;background:none;color:#c3cdea;border:1px solid #44527a}nav button[aria-pressed=true]{background:#ffc460;color:#1b1204;border-color:#ffc460}
 #count{color:#aab6d6;margin:0 0 18px}
 article{background:#f3e6cb;color:#2d2118;border-radius:6px;padding:16px;margin:0 0 14px;border-top:6px solid #b3202c}
 article.okay{border-color:#8a7a60}article.liked{border-color:#1f6b45}
@@ -43,10 +44,11 @@ article button{background:none;color:#8c1a27;padding:0 8px;font-size:13px}
 <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
 <button id="enter">Log in</button></form>
 <section id="inbox" hidden><header><h1>Your letters</h1><span><button id="refresh" class="quiet">Refresh</button> <button id="leave" class="quiet">Log out</button></span></header>
+<nav aria-label="What to show"><button id="tabLetters" aria-pressed="true">Letters</button><button id="tabCards" aria-pressed="false">Cards sent</button></nav>
 <p id="count"></p><div id="letters"></div><button id="more" class="quiet" hidden>Show older</button></section>
 <p id="status" role="status"></p>
 </main>
-<script src="mailbox.js"></script>
-<script src="inbox.js"></script>
+<script src="mailbox.js?v=4"></script>
+<script src="inbox.js?v=4"></script>
 </body>
 </html>

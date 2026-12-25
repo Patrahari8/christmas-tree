@@ -12,9 +12,13 @@ async function request(url, options = {}) {
   if (!response.ok) throw Object.assign(Error(body.error?.message || "Request failed"), { status: response.status });
   return body;
 }
-/** Leaves one reply. Sending the same id twice keeps only the first, so a retry never makes a copy. */
-async function leaveReply(id, reply) {
-  const fields = Object.fromEntries(Object.entries(reply).map(([key, value]) => [key, { stringValue: value }]));
-  const write = { update: { name: `${documentsPath}/replies/${id}`, fields }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } };
-  try { await request(`${storeUrl}:commit`, { method: "POST", body: JSON.stringify({ writes: [write] }) }); } catch (error) { if (error.status !== 409) throw error; }
+/** Adds one record. Sending the same id twice keeps only the first, so a retry never makes a copy. */
+async function addRecord(place, id, values) {
+  const fields = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { stringValue: value }]));
+  const write = { update: { name: `${documentsPath}/${place}/${id}`, fields }, updateTransforms: [{ fieldPath: "at", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false } };
+  try { await request(`${storeUrl}:commit`, { method: "POST", keepalive: true, body: JSON.stringify({ writes: [write] }) }); } catch (error) { if (error.status !== 409) throw error; }
 }
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+const leaveReply = (id, reply) => addRecord("replies", id, reply);
+/** Notes that a card was "made" or "opened". A card never waits for this, or fails because of it. */
+const noteCard = (event, card, from, to) => { if (MAILBOX.project) addRecord("cards", newId(), { event, card, from, to }).catch(() => {}); };

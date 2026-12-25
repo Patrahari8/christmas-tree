@@ -1,4 +1,4 @@
-// The shaders of The Christmas Code by Luca Radez, adapted for phones (WebGL2).
+// The shaders, for phones (WebGL2).
 const GLSL = {
 shadowV: `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;

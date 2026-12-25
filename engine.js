@@ -1,4 +1,4 @@
-// The camera, the light and the letters: code/render.py, live, with a view you can turn.
+// The camera, the light and the letters, live, with a view you can turn.
 const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const between = (t, a, b) => smooth((t / BAR - a) / (b - a));
 const MOON = unit([-0.56, 0.66, 0.5]), T_STAR = STAR * BAR, T_END = END * BAR;
@@ -17,9 +17,9 @@ function autoCamera(t) {
   const e = t - T_STAR; if (e >= 0 && e < .5) y += .018 * Math.exp(-e * 9) * Math.cos(e * 48);
   return { dist: Math.hypot(z, y - s), pitch: Math.atan2(y - s, z), look: s };
 }
-const autoSpin = t => 17.8 * Math.PI / 180 * t + .55 * (1 - Math.exp(-Math.max(0, t / BAR - STAR) * 1.6)) - .25;
-const starPower = t => { const e = t - T_STAR; return e < 0 ? .16 * between(t, HUSH + .25, STAR) ** 2 : 1 + 1.9 * Math.exp(-e * 2.6) + .1 * Math.sin(e * 5); };
-const moonPower = t => 1 - .72 * between(t, HUSH, HUSH + .8) + .44 * between(t, STAR, STAR + .7);
+let autoSpin = t => 17.8 * Math.PI / 180 * t + .55 * (1 - Math.exp(-Math.max(0, t / BAR - STAR) * 1.6)) - .25;
+let starPower = t => { const e = t - T_STAR; return e < 0 ? .16 * between(t, HUSH + .25, STAR) ** 2 : 1 + 1.9 * Math.exp(-e * 2.6) + .1 * Math.sin(e * 5); };
+let moonPower = t => 1 - .72 * between(t, HUSH, HUSH + .8) + .44 * between(t, STAR, STAR + .7);
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 

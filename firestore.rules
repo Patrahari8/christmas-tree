@@ -18,6 +18,17 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow read, delete: if isOwner();
     }
+    // Who made a card for whom, and when it was opened. Anyone may add a line, only the owner may read them.
+    match /cards/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['event', 'card', 'from', 'to', 'at'])
+        && request.resource.data.keys().hasAll(['event', 'card', 'from', 'to', 'at'])
+        && request.resource.data.event in ['made', 'opened']
+        && request.resource.data.card in ['christmas', 'newyear']
+        && short(request.resource.data.from, 24)
+        && short(request.resource.data.to, 24)
+        && request.resource.data.at == request.time;
+      allow read, delete: if isOwner();
+    }
     // Everything else, "owners" included, stays closed.
   }
 }

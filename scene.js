@@ -1,4 +1,4 @@
-// The scene: the same tree as code/christmas_tree.py, grown inside the phone.
+// The scene: the tree and everything around it, grown inside the phone.
 const TAU = Math.PI * 2, BAR = 120 / 106.8, NOTES = [0, 1 / 3, 1 / 2, 2 / 3];
 const COMET = 0, GROW = 1, GARLAND = 5, BALLS = 7, GIFTS = 9, HUSH = 11, STAR = 12, WISH = 13, END = 18;
 const Y0 = 0.34, Y1 = 2.36, TIP = [0, 2.69, 0];

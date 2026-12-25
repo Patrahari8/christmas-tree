@@ -1,5 +1,6 @@
 // The letter the tree arrives in: a paper envelope in real 3D. It turns by itself or under a finger;
 // opened, its seal gives, the card slides out and the view falls into the card's night sky.
+const WORDS = window.LETTER_WORDS || { mark: "25 DEC 2026", gift: "A Christmas gift for" };
 class Envelope {
   /** root: the element to build in. to, from: the names written on the paper. */
   constructor(root, to, from) {
@@ -11,11 +12,11 @@ class Envelope {
     const stage = part("stage", root); part("glow", stage);
     this.float = part("float", stage); this.body = part("body", this.float);
     for (const side of ["left", "right", "bottom"]) part("edge " + side, this.body); this.lip = part("edge top", this.body);
-    const front = part("face address", this.body); part("stamp", front, "*"); part("mark", front, "25 DEC 2026");
+    const front = part("face address", this.body); part("stamp", front, "*"); part("mark", front, WORDS.mark);
     const lines = part("lines", front); part("small", lines, "To"); name(lines, to); part("small", lines, "From"); name(lines, from);
     part("face lining", this.body);
     this.card = part("card", this.body); this.words = part("words", this.card);
-    part("spark", this.words, "*"); part("small", this.words, "A Christmas gift for"); name(this.words, to);
+    part("spark", this.words, "*"); part("small", this.words, WORDS.gift); name(this.words, to);
     part("face pocket sides", this.body); part("face pocket low", this.body);
     this.flap = part("flap", this.body); part("outer", this.flap); part("inner", this.flap); this.seal = part("seal", this.flap, "*");
     this.black = part("black", root);
