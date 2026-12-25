@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Merry Christmas and Happy New Year</title>
+<meta name="claude:search" content="An interactive 3D Christmas tree drawn from glowing letters. Tap to open it and it grows in time with a carol, then says Merry Christmas and Happy New Year. Swipe to turn it, move above or below, and pinch to zoom. A digital greeting card.">
+<meta name="description" content="A little something for you. Turn your sound on.">
+<meta property="og:title" content="Merry Christmas and Happy New Year">
+<meta property="og:description" content="A little something for you. Turn your sound on.">
+<meta property="og:image" content="poster.jpg">
+<meta name="theme-color" content="#04070f">
+<style>
+@font-face{font-family:Tree;src:url(font.ttf);font-weight:bold}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#04070f;overflow:hidden;overscroll-behavior:none;font-family:Tree,ui-monospace,Menlo,Consolas,monospace;color:#e2e8f8;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}
+#name,#hint{position:fixed;left:16px;right:16px;text-align:center;text-shadow:0 0 8px #04070f,0 0 3px #04070f;pointer-events:none;transition:opacity .6s}
+#name{top:calc(20px + env(safe-area-inset-top));font-size:16px}
+#hint{bottom:calc(22px + env(safe-area-inset-bottom));font-size:14px;line-height:1.5;opacity:0}
+#hint.on{opacity:1}
+#open{position:fixed;inset:0;width:100%;border:0;padding:24px;background:linear-gradient(rgba(4,7,15,.72),rgba(4,7,15,.72)),#04070f url(poster.jpg) center/cover;color:inherit;font:inherit;display:grid;place-content:center;justify-items:center;gap:22px;cursor:pointer}
+#open[hidden]{display:none}
+#msg{font-size:19px;line-height:1.5;text-align:center;max-width:18em}
+#go{font-size:18px;color:#1b1204;background:#ffc460;border-radius:8px;padding:15px 24px}
+#open:disabled #go{background:none;color:#aab6d6}
+#open:focus-visible #go{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A 3D Christmas tree made of letters. Drag to look around it."></canvas>
+<div id="name"></div>
+<div id="hint">Swipe to look around<br>Pinch to go closer</div>
+<button id="open" disabled><span id="msg"></span><span id="go">Growing your tree...</span></button>
+<audio id="music" src="carol.mp3" preload="auto" loop></audio>
+<script src="shaders.js"></script>
+<script src="scene.js"></script>
+<script src="engine.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
