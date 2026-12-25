@@ -12,7 +12,7 @@ const SIGN_TEXT = [...(named.length > 12 ? named.split(" ")[0] : named).toUpperC
 $("name").textContent = user && "From " + user;
 if (user.length > 14) $("name").style.fontSize = "12px";
 if (sentBy && sentBy !== NAME) { const maker = document.createElement("small"); maker.textContent = "Card made by " + NAME; $("name").append(maker); } // stays on screen for the whole card cover.setAttribute("aria-label", "A letter for " + guest + ". Open it.");
-if (matchMedia("(pointer: fine)").matches) $("hint").innerHTML = "Drag to look around<br>Scroll to go closer";
+if (matchMedia("(pointer: fine)").matches) $("hint").innerHTML = "Drag to look around, scroll to zoom";
 const letter = new Envelope(cover, guest, user || "A friend");
 
 const eye = { yaw: 0, pitch: 0, zoom: 1, lift: 0, spin: 0 }, speed = { yaw: 0, pitch: 0 };
@@ -57,7 +57,7 @@ function sing() { // the picture waits for the sound, so the two stay together
 // The heart opens the reply box (reply.js). With no mailbox set up it leads to the repo, and shows its stars.
 let offered = false;
 function offerLike() {
-  if (offered) return; offered = true; setTimeout(() => { $("hint").hidden = true; $("make").className = "on"; }, 7000);
+  if (offered) return; offered = true; $("make").className = "on";
   if (sentBy && !canReply) return; // replies reach Hari, so they are not offered on a card from someone else
   $("like").className = "on"; if (MAILBOX.project) return;
   fetch("https://api.github.com/repos/Patrahari8/christmas-tree").then(r => r.ok ? r.json() : {}).then(repo => { if (repo.stargazers_count > 0) $("likes").textContent = "Like " + repo.stargazers_count; }).catch(() => {});
